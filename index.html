@@ -3,7 +3,7 @@
 <head>
 <title>Expense Tracker</title>
 <meta name="claude:search" content="A monthly expense tracker and budget log. Add spending by card and category, watch your credit card limit, search and edit entries, and save CSV or backup files.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
 :root{--bg:#f2f2f7;--s:#fff;--ink:#000;--mu:#6c6c70;--ln:#3c3c4333;--fill:#7676801f;--ac:#007aff;--warn:#ff3b30;--bar:#f9f9f9d9;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--s:#1c1c1e;--ink:#fff;--mu:#98989f;--ln:#54545899;--fill:#7676803d;--ac:#0a84ff;--warn:#ff453a;--bar:#161616d9;color-scheme:dark}}
@@ -65,13 +65,18 @@ header button,#back,#bback{background:var(--s);border-radius:99px;padding:8px 14
 @media(prefers-reduced-transparency:reduce){:root:root{--s:#fff;--bar:#f9f9f9}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--s:#1c1c1e;--bar:#161616}}dialog,#act,#bal{background:var(--bg)}}
 /* status bar and tab lens */
 html{min-height:100%;background:var(--bg)}
-body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:linear-gradient(#0009,#0000);pointer-events:none;z-index:5}
+body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:linear-gradient(var(--bg),transparent);pointer-events:none;z-index:5}
 nav,nav *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 nav button{position:relative;transition:transform .2s,color .2s}nav button:active{opacity:1;transform:none}nav [aria-current]{background:none}
 nav i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:99px;background:var(--fill);pointer-events:none;transform:translateX(calc(var(--p,0)*100%));transition:transform .35s cubic-bezier(.3,1.4,.5,1),scale .25s,background .25s}
 nav.press i{scale:1.12 1.3;background:#ffffff1f;box-shadow:inset 0 1px 2px #fffc,inset 0 -1px 3px #fff6,inset 0 0 0 .5px #fff8,0 6px 18px #0005;transition:scale .25s,background .25s}
 nav.press [aria-current]:not(.near){color:var(--mu)}
 nav.press button.near{color:var(--ac);transform:scale(1.22)}
+body::before{-webkit-mask-image:linear-gradient(transparent,#000 220px);mask-image:linear-gradient(transparent,#000 220px)}
+html,body{overflow-x:clip}
+body{background:none}
+nav.press i{transition:transform .35s cubic-bezier(.3,1.3,.5,1),scale .25s,background .25s}
+nav.press.drag i{transition:transform .08s linear,scale .25s,background .25s}
 </style>
 <meta charset="utf-8">
 <meta name="apple-mobile-web-app-title" content="Expenses">
@@ -79,7 +84,9 @@ nav.press button.near{color:var(--ac);transform:scale(1.22)}
 <link rel="icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 </head>
 <body>
 <main>
@@ -129,7 +136,9 @@ const sum=a=>a.reduce((s,t)=>s+Math.round(t.amount*100),0)/100;
 const I={Food:['#ff9500','M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 6-3 10h3'],Drinks:['#af52de','M5 4h14l-7 8zM12 12v8M8 20h8'],Groceries:['#34c759','M3 4h2l2 11h11l2-8H6M9 20h.1M17 20h.1'],Gas:['#ff3b30','M5 21V4h9v17M3 21h13M5 10h9M14 8h3l2 3v6'],Entertainment:['#ff2d55','M4 8h16v11H4zM8 3l4 5 4-5'],Dates:['#ff375f','M12 20C4 14 3 10 5 7s6-2 7 1c1-3 5-4 7-1s1 7-7 13z'],Flights:['#007aff','M3 13l18-9-6 17-3-7z'],Subscription:['#5856d6','M5 9a7 7 0 0112-2l2 2M19 4v5h-5M19 15a7 7 0 01-12 2l-2-2M5 20v-5h5'],'Car Insurance':['#30b0c7','M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z'],Investment:['#00a86b','M4 17l6-6 4 4 6-8M15 7h5v5'],'Uber/Lyft':['#555','M4 17v-5l2-6h12l2 6v5zM4 12h16M7 17v3M17 17v3'],Shopping:['#ff6482','M5 8h14l-1 13H6zM9 10V6a3 3 0 016 0v4'],Technology:['#8e8e93','M5 5h14v10H5zM2 19h20'],'Car Payment':['#a2845e','M3 6h18v12H3zM3 10h18'],Rent:['#c08400','M3 11l9-8 9 8M6 10v11h12V10'],Other:['#8e8e93','M5 12h.1M12 12h.1M19 12h.1']};
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 function icon(n){const [c,d]=I[n]||I.Other,e=el('span',null,'ic');e.style.background=c;e.innerHTML=svg(d);return e}
-function show(t){for(const s of document.querySelectorAll('section'))s.hidden=s.dataset.t!==t;for(const b of document.querySelector('nav').children)b.toggleAttribute('aria-current',b.dataset.t===t);$('title').textContent=t;const n=document.querySelector('nav');n.style.setProperty('--p',['Summary','Transactions','Settings'].indexOf(t));$('months').hidden=$('add').hidden=t==='Settings';scrollTo(0,0)}
+let shown=null;
+function show(t){const order=['Summary','Transactions','Settings'],from=order.indexOf(shown),to=order.indexOf(t);shown=t;
+ if(from>=0&&from!==to&&!matchMedia('(prefers-reduced-motion:reduce)').matches)requestAnimationFrame(()=>document.querySelector(`section[data-t="${t}"]`).animate([{transform:`translateX(${to>from?100:-100}%)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.32,.72,0,1)'}));for(const s of document.querySelectorAll('section'))s.hidden=s.dataset.t!==t;for(const b of document.querySelector('nav').children)b.toggleAttribute('aria-current',b.dataset.t===t);$('title').textContent=t;const n=document.querySelector('nav');n.style.setProperty('--p',['Summary','Transactions','Settings'].indexOf(t));$('months').hidden=$('add').hidden=t==='Settings';scrollTo(0,0)}
 for(const [t,d] of [['Summary','M12 3a9 9 0 109 9h-9z'],['Transactions','M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1'],['Settings','M4 7h16M4 17h16M9 4v6M15 14v6']]){const b=el('button');b.innerHTML=svg(d)+t;b.dataset.t=t;b.onclick=e=>{if(!e.detail)go(t)};document.querySelector('nav').append(b)}
 const iso=ms=>new Date(ms).toISOString().slice(0,10),credit=()=>S.tx.filter(t=>S.cards.find(c=>c.id===t.card)?.credit);
 const fmt=(d,o)=>new Date(d+'T00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',...o});
@@ -161,10 +170,14 @@ $('openbal').onclick=()=>{const m=$('month').value,tx=S.tx.filter(t=>t.date.star
 for(const b of $('seg').children)b.onclick=()=>{mode=b.dataset.m;activity()};
 function go(t){filter=null;render();show(t)}
 {const nav=document.querySelector('nav'),tabs=[...nav.querySelectorAll('button')];nav.prepend(el('i'));let p=null;
+let x0=0;
 const move=e=>{const r=nav.getBoundingClientRect(),w=(r.width-8)/3;p=Math.max(0,Math.min(2,(e.clientX-r.left-4)/w-.5));nav.style.setProperty('--p',p);tabs.forEach((b,i)=>b.classList.toggle('near',i===Math.round(p)))};
-const end=ok=>{if(p===null)return;const i=Math.round(p);p=null;nav.classList.remove('press');const cur=tabs.findIndex(b=>b.hasAttribute('aria-current'));if(ok&&i!==cur)go(tabs[i].dataset.t);else nav.style.setProperty('--p',cur)};
-nav.onpointerdown=e=>{nav.setPointerCapture(e.pointerId);nav.classList.add('press');move(e)};
-nav.onpointermove=e=>{if(p!==null)move(e)};nav.onpointerup=()=>end(true);nav.onpointercancel=()=>end(false);nav.oncontextmenu=e=>e.preventDefault()}
+const end=ok=>{if(p===null)return;const i=Math.round(p);p=null;nav.classList.remove('press','drag');const cur=tabs.findIndex(b=>b.hasAttribute('aria-current'));if(ok&&i!==cur)go(tabs[i].dataset.t);else nav.style.setProperty('--p',cur)};
+nav.onpointerdown=e=>{nav.setPointerCapture(e.pointerId);nav.classList.add('press');x0=e.clientX;move(e);nav.style.setProperty('--p',Math.round(p))};
+nav.onpointermove=e=>{if(p===null)return;if(Math.abs(e.clientX-x0)>6)nav.classList.add('drag');if(nav.classList.contains('drag'))move(e)};nav.onpointerup=()=>end(true);nav.onpointercancel=()=>end(false);nav.oncontextmenu=e=>e.preventDefault()}
+for(const g of ['gesturestart','gesturechange'])document.addEventListener(g,e=>e.preventDefault(),{passive:false});
+const settle=()=>setTimeout(()=>{if(!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))scrollTo(scrollX,scrollY)},100);
+addEventListener('focusout',settle);for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{document.activeElement.blur();settle()});
 function options(){for(const [s,l] of [['cat','cats'],['card','cards']]){const v=$(s).value;$(s).replaceChildren(...S[l].map(x=>new Option(x.name,x.id)));if(S[l].some(x=>x.id===v))$(s).value=v}}
 function render(){
  $('who').textContent=S.name||'';
