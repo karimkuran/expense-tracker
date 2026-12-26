@@ -77,6 +77,10 @@ html,body{overflow-x:clip}
 body{background:none}
 nav.press i{transition:transform .35s cubic-bezier(.3,1.3,.5,1),scale .25s,background .25s}
 nav.press.drag i{transition:transform .08s linear,scale .25s,background .25s}
+nav i{will-change:transform,scale}
+nav.press.drag i{transition:scale .25s,background .25s}
+nav.press i{box-shadow:inset 0 1px 1px #fffc,inset 0 0 0 .5px #fff8}
+nav{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 </style>
 <meta charset="utf-8">
 <meta name="apple-mobile-web-app-title" content="Expenses">
@@ -137,8 +141,9 @@ const I={Food:['#ff9500','M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 6-3 10h3'],
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 function icon(n){const [c,d]=I[n]||I.Other,e=el('span',null,'ic');e.style.background=c;e.innerHTML=svg(d);return e}
 let shown=null;
+const slide=v=>document.querySelector('nav i').style.transform=`translate3d(${v*100}%,0,0)`;
 function show(t){const order=['Summary','Transactions','Settings'],from=order.indexOf(shown),to=order.indexOf(t);shown=t;
- if(from>=0&&from!==to&&!matchMedia('(prefers-reduced-motion:reduce)').matches)requestAnimationFrame(()=>document.querySelector(`section[data-t="${t}"]`).animate([{transform:`translateX(${to>from?100:-100}%)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.32,.72,0,1)'}));for(const s of document.querySelectorAll('section'))s.hidden=s.dataset.t!==t;for(const b of document.querySelector('nav').children)b.toggleAttribute('aria-current',b.dataset.t===t);$('title').textContent=t;const n=document.querySelector('nav');n.style.setProperty('--p',['Summary','Transactions','Settings'].indexOf(t));$('months').hidden=$('add').hidden=t==='Settings';scrollTo(0,0)}
+ if(from>=0&&from!==to&&!matchMedia('(prefers-reduced-motion:reduce)').matches)requestAnimationFrame(()=>document.querySelector(`section[data-t="${t}"]`).animate([{transform:`translateX(${to>from?100:-100}%)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.32,.72,0,1)'}));for(const s of document.querySelectorAll('section'))s.hidden=s.dataset.t!==t;for(const b of document.querySelector('nav').children)b.toggleAttribute('aria-current',b.dataset.t===t);$('title').textContent=t;slide(['Summary','Transactions','Settings'].indexOf(t));$('months').hidden=$('add').hidden=t==='Settings';scrollTo(0,0)}
 for(const [t,d] of [['Summary','M12 3a9 9 0 109 9h-9z'],['Transactions','M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1'],['Settings','M4 7h16M4 17h16M9 4v6M15 14v6']]){const b=el('button');b.innerHTML=svg(d)+t;b.dataset.t=t;b.onclick=e=>{if(!e.detail)go(t)};document.querySelector('nav').append(b)}
 const iso=ms=>new Date(ms).toISOString().slice(0,10),credit=()=>S.tx.filter(t=>S.cards.find(c=>c.id===t.card)?.credit);
 const fmt=(d,o)=>new Date(d+'T00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',...o});
@@ -169,11 +174,11 @@ $('openbal').onclick=()=>{const m=$('month').value,tx=S.tx.filter(t=>t.date.star
  $('bal').showModal();$('bal').scrollTop=0};$('ap').onclick=()=>move(-1);$('an').onclick=()=>move(1);
 for(const b of $('seg').children)b.onclick=()=>{mode=b.dataset.m;activity()};
 function go(t){filter=null;render();show(t)}
-{const nav=document.querySelector('nav'),tabs=[...nav.querySelectorAll('button')];nav.prepend(el('i'));let p=null;
+{const nav=document.querySelector('nav'),tabs=[...nav.querySelectorAll('button')];nav.prepend(el('i'));let p=null,box,near;
 let x0=0;
-const move=e=>{const r=nav.getBoundingClientRect(),w=(r.width-8)/3;p=Math.max(0,Math.min(2,(e.clientX-r.left-4)/w-.5));nav.style.setProperty('--p',p);tabs.forEach((b,i)=>b.classList.toggle('near',i===Math.round(p)))};
-const end=ok=>{if(p===null)return;const i=Math.round(p);p=null;nav.classList.remove('press','drag');const cur=tabs.findIndex(b=>b.hasAttribute('aria-current'));if(ok&&i!==cur)go(tabs[i].dataset.t);else nav.style.setProperty('--p',cur)};
-nav.onpointerdown=e=>{nav.setPointerCapture(e.pointerId);nav.classList.add('press');x0=e.clientX;move(e);nav.style.setProperty('--p',Math.round(p))};
+const move=e=>{const r=box,w=(r.width-8)/3;p=Math.max(0,Math.min(2,(e.clientX-r.left-4)/w-.5));slide(p);const i=Math.round(p);if(i!==near){near=i;tabs.forEach((b,j)=>b.classList.toggle('near',j===i))}};
+const end=ok=>{if(p===null)return;const i=Math.round(p);p=null;nav.classList.remove('press','drag');const cur=tabs.findIndex(b=>b.hasAttribute('aria-current'));if(ok&&i!==cur)go(tabs[i].dataset.t);else slide(cur)};
+nav.onpointerdown=e=>{nav.setPointerCapture(e.pointerId);nav.classList.add('press');x0=e.clientX;box=nav.getBoundingClientRect();near=null;move(e);slide(Math.round(p))};
 nav.onpointermove=e=>{if(p===null)return;if(Math.abs(e.clientX-x0)>6)nav.classList.add('drag');if(nav.classList.contains('drag'))move(e)};nav.onpointerup=()=>end(true);nav.onpointercancel=()=>end(false);nav.oncontextmenu=e=>e.preventDefault()}
 for(const g of ['gesturestart','gesturechange'])document.addEventListener(g,e=>e.preventDefault(),{passive:false});
 const settle=()=>setTimeout(()=>{if(!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))scrollTo(scrollX,scrollY)},100);
