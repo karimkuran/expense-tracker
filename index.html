@@ -113,7 +113,7 @@ nav.press button.near{color:var(--ac);transform:scale(1.22)}
 <script>
 const $=i=>document.getElementById(i),KEY='kk-exp-v2';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const D={v:2,tx:[],limit:0,cards:['Credit Card','Debit Card'].map((name,i)=>({id:'gen'+i,name,credit:i<1})),cats:['Food','Drinks','Groceries','Gas','Entertainment','Dates','Flights','Subscription','Car Insurance','Uber/Lyft','Shopping','Technology','Car Payment','Rent','Other'].map((name,i)=>({id:'cat'+(i<9?i:i+1),name}))};
+const D={v:2,tx:[],limit:0,cards:['Credit Card','Debit Card'].map((name,i)=>({id:'gen'+i,name,credit:i<1})),cats:[{id:'cat15',name:'Other'}]};
 let S=structuredClone(D),edit=null,filter=null,loaded=true;
 try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){loaded=false;$('msg').textContent='Saved data couldn’t be read, so changes won’t be saved.'}
 if(!S.v){if(!S.tx.length)S=structuredClone(D);else{for(const l of ['cards','cats'])for(const x of D[l])if(!S[l].some(y=>y.name.toLowerCase()===x.name.toLowerCase()))S[l].push(x);S.limit=S.limit||D.limit;S.v=2}}
