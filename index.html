@@ -81,6 +81,7 @@ nav i{will-change:transform,scale}
 nav.press.drag i{transition:scale .25s,background .25s}
 nav.press i{box-shadow:inset 0 1px 1px #fffc,inset 0 0 0 .5px #fff8}
 nav{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+main{padding-top:32px}
 </style>
 <meta charset="utf-8">
 <meta name="apple-mobile-web-app-title" content="Expenses">
@@ -116,7 +117,7 @@ nav{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 <div id="seg"><button data-m="w">Week</button><button data-m="m">Month</button><button data-m="y">Year</button></div>
 <div class="row"><button class="step" id="ap" aria-label="Earlier">‹</button><b id="range"></b><button class="step" id="an" aria-label="Later">›</button></div>
 <div class="group chart"><div id="asum"></div><div id="bars"></div></div>
-<h2>Categories</h2><ul id="acats" class="group"></ul><h2>Transactions</h2><ul id="atx" class="group"></ul></dialog>
+<h2>Categories</h2><ul id="acats" class="group"></ul><h2 id="atitle">Transactions</h2><ul id="atx" class="group"></ul></dialog>
 <dialog id="bal" aria-label="Card balance"><button id="bback">‹ Summary</button><h1>Card balance</h1><div id="bwhen" class="mu"></div><div id="blist"></div></dialog>
 </main>
 <nav></nav>
@@ -147,23 +148,27 @@ function show(t){const order=['Summary','Transactions','Settings'],from=order.in
 for(const [t,d] of [['Summary','M12 3a9 9 0 109 9h-9z'],['Transactions','M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1'],['Settings','M4 7h16M4 17h16M9 4v6M15 14v6']]){const b=el('button');b.innerHTML=svg(d)+t;b.dataset.t=t;b.onclick=e=>{if(!e.detail)go(t)};document.querySelector('nav').append(b)}
 const iso=ms=>new Date(ms).toISOString().slice(0,10),credit=()=>S.tx.filter(t=>S.cards.find(c=>c.id===t.card)?.credit);
 const fmt=(d,o)=>new Date(d+'T00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',...o});
-function buckets(mode,ref){const [y,m,d]=ref.split('-').map(Number),all=credit(),make=(label,pre)=>({label,tx:all.filter(t=>t.date.startsWith(pre))});
+function buckets(mode,ref){const [y,m,d]=ref.split('-').map(Number),all=credit(),make=(label,pre)=>({label,pre,tx:all.filter(t=>t.date.startsWith(pre))});
  if(mode==='y')return [...'JFMAMJJASOND'].map((l,i)=>make(l,`${y}-${String(i+1).padStart(2,'0')}`));
  if(mode==='m')return Array.from({length:new Date(Date.UTC(y,m,0)).getUTCDate()},(_,i)=>make(i%7?'':String(i+1),iso(Date.UTC(y,m-1,i+1))));
  const sun=d-new Date(Date.UTC(y,m-1,d)).getUTCDay();return [...'SMTWTFS'].map((l,i)=>make(l,iso(Date.UTC(y,m-1,sun+i))))}
 function chart(box,list){const max=Math.max(...list.map(b=>sum(b.tx)),1);box.replaceChildren(...list.map(b=>{const col=el('div'),stack=el('span');for(const c of S.cats){const v=sum(b.tx.filter(t=>t.cat===c.id));if(v>0){const i=el('i');i.style.height=v/max*100+'%';i.style.background=(I[c.name]||I.Other)[0];stack.append(i)}}col.append(stack,el('small',b.label));return col}))}
-let mode='w',at=today();
+let mode='w',at=today(),sel=null;
 function activity(){const list=buckets(mode,at),tx=list.flatMap(b=>b.tx).sort((a,b)=>b.date.localeCompare(a.date));
  const [y,m,d]=at.split('-').map(Number),sun=d-new Date(Date.UTC(y,m-1,d)).getUTCDay(),short={month:'short',day:'numeric'};
  $('range').textContent=mode==='y'?y:mode==='m'?fmt(at,{month:'long',year:'numeric'}):`${fmt(iso(Date.UTC(y,m-1,sun)),short)} – ${fmt(iso(Date.UTC(y,m-1,sun+6)),short)}`;
  $('asum').textContent=money(sum(tx));chart($('bars'),list);
+ const pick=sel===null?null:list[sel];[...$('bars').children].forEach((c,i)=>{c.style.cursor='pointer';c.style.opacity=sel===null||sel===i?1:.35;c.setAttribute('role','button');c.tabIndex=0;c.setAttribute('aria-label',`${list[i].pre}: ${money(sum(list[i].tx))}`);c.onclick=()=>{sel=sel===i?null:i;activity()}});
+ const shown=pick?[...pick.tx]:tx;
+ $('atitle').textContent=pick?`${mode==='y'?fmt(pick.pre+'-01',{month:'long'}):fmt(pick.pre,{weekday:'long',month:'short',day:'numeric'})}: ${money(sum(pick.tx))}`:'Transactions';
  for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.m===mode);
  const row=(n,title,note,v)=>{const li=el('li'),t=el('div');t.append(el('b',title),el('br'),el('small',note,'mu'));li.append(icon(n),t,el('b',money(v)));return li};
  $('acats').replaceChildren(...S.cats.map(c=>[c,tx.filter(t=>t.cat===c.id)]).filter(x=>x[1].length).sort((a,b)=>sum(b[1])-sum(a[1])).map(([c,l])=>row(c.name,c.name,`${l.length} transaction${l.length>1?'s':''}`,sum(l))));
- $('atx').replaceChildren(...tx.map(t=>row(name('cats',t.cat),t.note||name('cats',t.cat),`${name('cards',t.card)}, ${fmt(t.date,short)}`,t.amount)));
- if(!tx.length){$('acats').append(el('li','No card spending here.','mu'));$('atx').append(el('li','No transactions.','mu'))}}
-function move(n){const [y,m,d]=at.split('-').map(Number);at=iso(mode==='w'?Date.UTC(y,m-1,d+7*n):mode==='m'?Date.UTC(y,m-1+n,1):Date.UTC(y+n,0,1));activity()}
-$('openweek').onclick=()=>{const v=$('month').value;mode='w';at=v===today().slice(0,7)?today():iso(Date.UTC(+v.slice(0,4),+v.slice(5),0));activity();$('act').showModal();$('act').scrollTop=0};
+ $('atx').replaceChildren(...shown.map(t=>row(name('cats',t.cat),t.note||name('cats',t.cat),`${name('cards',t.card)}, ${fmt(t.date,short)}`,t.amount)));
+ if(!tx.length){$('acats').append(el('li','No card spending here.','mu'));}
+ if(!shown.length)$('atx').append(el('li','No transactions.','mu'))}
+function move(n){sel=null;const [y,m,d]=at.split('-').map(Number);at=iso(mode==='w'?Date.UTC(y,m-1,d+7*n):mode==='m'?Date.UTC(y,m-1+n,1):Date.UTC(y+n,0,1));activity()}
+$('openweek').onclick=()=>{const v=$('month').value;sel=null;mode='w';at=v===today().slice(0,7)?today():iso(Date.UTC(+v.slice(0,4),+v.slice(5),0));activity();$('act').showModal();$('act').scrollTop=0};
 $('back').onclick=()=>$('act').close();$('bback').onclick=()=>$('bal').close();
 $('openbal').onclick=()=>{const m=$('month').value,tx=S.tx.filter(t=>t.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date));
  $('bwhen').textContent=fmt(m+'-01',{month:'long',year:'numeric'});
@@ -172,7 +177,7 @@ $('openbal').onclick=()=>{const m=$('month').value,tx=S.tx.filter(t=>t.date.star
   if(!l.length)ul.append(el('li','No spending this month.','mu'));box.append(head,ul);return box})]};
  $('blist').replaceChildren(...group('Credit cards',S.cards.filter(c=>c.credit)),...group('Other cards',S.cards.filter(c=>!c.credit)));
  $('bal').showModal();$('bal').scrollTop=0};$('ap').onclick=()=>move(-1);$('an').onclick=()=>move(1);
-for(const b of $('seg').children)b.onclick=()=>{mode=b.dataset.m;activity()};
+for(const b of $('seg').children)b.onclick=()=>{sel=null;mode=b.dataset.m;activity()};
 function go(t){filter=null;render();show(t)}
 {const nav=document.querySelector('nav'),tabs=[...nav.querySelectorAll('button')];nav.prepend(el('i'));let p=null,box,near;
 let x0=0;
